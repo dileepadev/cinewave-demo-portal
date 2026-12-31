@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import {
@@ -29,7 +29,7 @@ function groupSeatsByRow(seats: string[]): Record<string, string[]> {
   }, {} as Record<string, string[]>);
 }
 
-export default function MoviePage() {
+function MovieDetails() {
   const searchParams = useSearchParams();
   const movieId = searchParams.get("id");
   const [movie, setMovie] = useState<Movie | null>(null);
@@ -196,9 +196,7 @@ export default function MoviePage() {
               const booking = {
                 showtime_id: selectedShowtimeId,
                 user_id: user001._id, // Example user ID, replace with actual user ID
-                seats: Object.fromEntries(
-                  selectedSeats.map((seat, idx) => [idx, seat])
-                ),
+                seats: selectedSeats,
                 status: "booked" as const,
               };
               try {
@@ -218,5 +216,14 @@ export default function MoviePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary for the page to be prerendered.
+export default function MoviePage() {
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <MovieDetails />
+    </Suspense>
   );
 }

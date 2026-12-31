@@ -95,4 +95,4 @@ npm run start       # or: yarn build && yarn start
 
 ## 📝 License
 
-This project is licensed under the [MIT License](https://github.com/dileepadev/cinewave-demo/blob/main/LICENSE)
+This project is licensed under the [MIT License](https://github.com/dileepadev/cinewave-demo-portal/blob/main/LICENSE)
