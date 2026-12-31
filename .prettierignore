@@ -1,0 +1,8 @@
+.next/
+*.md
+.github/
+package-lock.json
+openapi.json
+src/lib/schema.d.ts
+playwright-report/
+test-results/
