@@ -1,183 +1,116 @@
-"use client";
-import React, { useEffect, useState } from "react";
-import LoadingSpinner from "@/components/LoadingSpinner";
-import {
-  getBookingsByUser,
-  getMovieById,
-  getShowtimes,
-  deleteBooking,
-} from "@/lib/api_core";
-import { Booking } from "@/types/booking";
-import { Showtime } from "@/types/showtime";
-import { Movie } from "@/types/movie";
-import { user001 } from "@/data/exampleUser";
-import Image from "next/image";
-import { currentTicketPrice } from "@/data/pricing";
-import { FiEdit2, FiTrash2 } from "react-icons/fi";
-import { toSriLankaTime } from "@/utils/time";
-import toast from "react-hot-toast";
+import Link from "next/link";
+import { cancelBooking } from "@/actions/bookings";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Countdown } from "@/components/Countdown";
+import { Ticket } from "@/components/Ticket";
+import { load, requireUser } from "@/lib/api";
+import { dateTime, rupees } from "@/lib/format";
+import type { Booking, Page } from "@/lib/types";
 
-export default function TicketsPage() {
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [showtimes, setShowtimes] = useState<Record<string, Showtime>>({});
-  const [movies, setMovies] = useState<Record<string, Movie>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export const metadata = { title: "My tickets" };
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const bookingsData = await getBookingsByUser(user001._id);
-        setBookings(bookingsData);
-        const showtimeIds = Array.from(
-          new Set(bookingsData.map((b) => b.showtime_id))
-        );
-        const allShowtimes = await getShowtimes();
-        const showtimeMap: Record<string, Showtime> = {};
-        allShowtimes.forEach((st) => {
-          if (showtimeIds.includes(st._id)) showtimeMap[st._id] = st;
-        });
-        setShowtimes(showtimeMap);
-        const movieIds = Array.from(
-          new Set(Object.values(showtimeMap).map((st) => st.movie_id))
-        );
-        const movieMap: Record<string, Movie> = {};
-        await Promise.all(
-          movieIds.map(async (id) => {
-            movieMap[id] = await getMovieById(id);
-          })
-        );
-        setMovies(movieMap);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load tickets");
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchData();
-  }, []);
+const STATUS: Record<Booking["status"], string> = {
+  held: "Held",
+  confirmed: "Watched",
+  cancelled: "Cancelled",
+  expired: "Not paid in time",
+};
+const REFUND: Record<string, string> = {
+  refund_pending: ", refund on its way",
+  refunded: ", refunded",
+};
 
-  const handleDeleteBooking = async (bookingId: string) => {
-    try {
-      const res = await deleteBooking(bookingId);
-      toast.success(res.message || "Booking deleted successfully.");
-      setBookings((prev) => prev.filter((b) => b._id !== bookingId));
-    } catch (err) {
-      const errorMsg =
-        err instanceof Error ? err.message : "Failed to delete booking";
-      toast.error(errorMsg);
-    }
-  };
-
-  const totalMoviesBooked = new Set(
-    bookings
-      .map((booking) => {
-        const showtime = showtimes[booking.showtime_id];
-        return showtime ? showtime.movie_id : null;
-      })
-      .filter(Boolean)
-  ).size;
-
-  const totalTicketPrice = bookings.reduce(
-    (sum, booking) =>
-      sum + currentTicketPrice * booking.seats.length,
-    0
-  );
+export default async function TicketsPage() {
+  const user = await requireUser("/tickets");
+  const { items } = await load<Page<Booking>>("/v1/bookings", { query: { limit: 100 } });
+  const now = new Date();
+  const byStart = (a: Booking, b: Booking) => a.starts_at.localeCompare(b.starts_at);
+  const held = items.filter((b) => b.status === "held");
+  const upcoming = items
+    .filter((b) => b.status === "confirmed" && new Date(b.starts_at) > now)
+    .sort(byStart);
+  const past = items.filter((b) => !held.includes(b) && !upcoming.includes(b));
 
   return (
-    <div className="max-w-3xl mx-auto py-8 px-4">
-      <h1 className="text-2xl font-bold mb-4">Your Tickets</h1>
-      <p className="mb-6">View and manage your booked movie tickets here.</p>
-      {/* Summary Section */}
-      {!loading && !error && bookings.length > 0 && (
-        <div className="mb-6 flex flex-row gap-8 text-base font-medium">
-          <div>
-            Total Movies Booked:{" "}
-            <span className="font-bold">{totalMoviesBooked}</span>
-          </div>
-          <div>
-            Total Ticket Price:{" "}
-            <span className="font-bold">{totalTicketPrice} LKR</span>
-          </div>
+    <div className="wrap max-w-4xl py-10">
+      <h1 className="text-3xl">My tickets</h1>
+      {user.is_demo && (
+        <p className="mt-2 text-muted">Everyone who tries the demo account shares these tickets.</p>
+      )}
+
+      {held.map((b) => (
+        <div
+          key={b.id}
+          className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-brand bg-surface p-5"
+        >
+          <p>
+            <strong>{b.movie_title}</strong>, seats {b.seats.join(", ")}, isn’t paid yet.{" "}
+            {b.hold_expires_at && (
+              <>
+                <Countdown until={b.hold_expires_at} /> left.
+              </>
+            )}
+          </p>
+          <Link href={`/checkout/${b.id}`} className="btn btn-primary">
+            Pay {rupees(b.total)}
+          </Link>
         </div>
-      )}
-      {loading && <LoadingSpinner />}
-      {error && <div className="text-red-500">{error}</div>}
-      {!loading && !error && bookings.length === 0 && (
-        <div>No tickets booked yet.</div>
-      )}
-      <div className="space-y-6">
-        {bookings.map((booking) => {
-          const showtime = showtimes[booking.showtime_id];
-          const movie = showtime ? movies[showtime.movie_id] : undefined;
-          return (
-            <div
-              key={booking._id}
-              className="rounded-lg p-4 shadow-sm bg-white flex flex-col md:flex-row md:items-center md:justify-between hover:scale-102 transition-transform duration-200"
-            >
-              {/* Poster and details */}
-              <div className="flex flex-row items-center flex-1 gap-6">
-                {movie && (
-                  <div className="mb-4 md:mb-0 flex-shrink-0 w-24 h-36 relative">
-                    <Image
-                      src={movie.poster}
-                      alt={movie.title}
-                      fill
-                      className="object-cover rounded"
-                      sizes="96px"
-                    />
-                  </div>
+      ))}
+
+      <section className="mt-8">
+        <h2 className="text-xl">Upcoming</h2>
+        {upcoming.length === 0 && (
+          <div className="mt-4 panel p-8 text-center">
+            <p>You have no upcoming tickets.</p>
+            <Link href="/" className="mt-4 btn btn-primary">
+              See what’s showing
+            </Link>
+          </div>
+        )}
+        <ul className="mt-4 grid gap-5">
+          {upcoming.map((b) => (
+            <li key={b.id}>
+              <Ticket booking={b}>
+                {b.can_cancel ? (
+                  <ConfirmDialog
+                    action={cancelBooking}
+                    values={{ booking_id: b.id }}
+                    trigger="Cancel booking"
+                    title={`Cancel ${b.movie_title}?`}
+                    confirm="Cancel booking"
+                  >
+                    Seats {b.seats.join(", ")} go back on sale, and {rupees(b.total)} is refunded.
+                  </ConfirmDialog>
+                ) : (
+                  <p className="text-sm text-muted">It starts too soon to cancel.</p>
                 )}
-                <div className="ml-0">
-                  <div className="font-semibold text-lg">
-                    {movie ? movie.title : "Movie"}
-                  </div>
-                  <div className="text-gray-600 text-sm mb-1">
-                    Showtime:{" "}
-                    {showtime ? toSriLankaTime(showtime.start_time) : "-"}
-                  </div>
-                  <div className="text-gray-600 text-sm mb-1">
-                    Seats: {booking.seats.join(", ")}
-                  </div>
-                  <div className="text-gray-600 text-sm mb-1">
-                    Status:{" "}
-                    <span className="font-medium capitalize">
-                      {booking.status}
-                    </span>
-                  </div>
-                  <div className="text-gray-600 text-sm mb-3">
-                    Booked at: {toSriLankaTime(booking.booking_time)}
-                  </div>
-                  <div className="flex flex-row gap-2 mt-2">
-                    <button
-                      type="button"
-                      className="cw-icon-btn"
-                      title="Edit Booking"
-                      onClick={() => {
-                        console.log("Edit booking", booking._id);
-                      }}
-                    >
-                      <FiEdit2 size={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className="cw-icon-btn cw-icon-btn-delete"
-                      title="Delete Booking"
-                      onClick={() => handleDeleteBooking(booking._id)}
-                    >
-                      <FiTrash2 size={18} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-              {/* Price */}
-              <div className="font-semibold text-base text-right min-w-[80px] md:ml-4 mt-4 md:mt-0">
-                {currentTicketPrice * booking.seats.length} LKR
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              </Ticket>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {past.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-xl">Earlier</h2>
+          <ul className="mt-3 divide-y divide-line">
+            {past.map((b) => (
+              <li key={b.id} className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-3">
+                <span>
+                  <strong>{b.movie_title}</strong>{" "}
+                  <span className="text-muted">
+                    {dateTime(b.starts_at)}, seats {b.seats.join(", ")}
+                  </span>
+                </span>
+                <span className="text-sm text-muted">
+                  {STATUS[b.status]}
+                  {REFUND[b.payment?.status ?? ""]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
