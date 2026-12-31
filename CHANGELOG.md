@@ -9,7 +9,7 @@ Changes are organized into the following categories:
 - **Fixed:** Bug fixes that resolve issues or correct unintended behavior.
 - **Removed:** Features or components that have been removed from the project.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-31
 
 A rewrite, with a new design and settings.
 
