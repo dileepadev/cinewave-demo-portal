@@ -1,98 +1,78 @@
 # CineWave Portal
 
-The **CineWave Portal** is a modern, AI-powered web application built with **Next.js** that lets users browse movie listings, interact with the CineAgent, and book tickets — all through a seamless, responsive UI. It connects to the [`cinewave-core-api`](../cinewave-core-api/) and [`cinewave-agent-api`](../cinewave-agent-api/) to deliver real-time data and intelligent assistance.
+> The web app of the CineWave demo cinema. Pick a movie, choose seats on a map, pay with a test payment and get a ticket, or let CineAgent do it with you. Staff get a dashboard of their own.
 
-## ✨ Features
+[![CI](https://github.com/dileepadev/cinewave-demo-portal/actions/workflows/ci.yml/badge.svg)](https://github.com/dileepadev/cinewave-demo-portal/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/dileepadev/cinewave-demo-portal/actions/workflows/codeql.yml/badge.svg)](https://github.com/dileepadev/cinewave-demo-portal/actions/workflows/codeql.yml)
 
-* Discover and explore the latest **movie listings** and trailers
-* Search and filter showtimes by **movie, hall, and date**
-* **Book tickets** via an interactive, mobile-friendly seat selection interface
-* Chat with the **CineAgent** AI assistant for help, recommendations, and support
-* Responsive and accessible UI for both desktop and mobile devices
-* Fully integrated with the CineWave backend APIs
+**Demo project.** The cinema and its movies are made up, and payments run in test mode only.
 
-## 📁 Folder Structure
+**Stack:** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · AI SDK 7 · Playwright
 
-```text
-cinewave-portal/
-├── public/               # Static assets (images, icons, fonts)
-├── src/
-│   ├── app/              # Next.js app directory (routes, pages, layouts)
-│   ├── components/       # Reusable UI components (Navbar, Footer, etc.)
-│   ├── lib/              # API clients and helper functions
-│   ├── data/             # Static and mock data for development
-│   ├── types/            # TypeScript interfaces and types
-│   └── utils/            # Utility functions and constants
-├── .env.example          # Example environment variables
-├── next.config.ts        # Next.js configuration
-├── package.json          # Project metadata and scripts
-└── README.md             # Project documentation
-```
+| | |
+| --- | --- |
+| ![The home page with the movie Orbit Nine](docs/images/home.webp) | ![A seat map with two chosen seats](docs/images/seats.webp) |
+| ![CineAgent asking to confirm a seat hold, in dark mode](docs/images/chat.webp) | ![The staff overview with sales by day](docs/images/admin.webp) |
 
-## 🚀 Getting Started
+## The four repositories
 
-### 1. Prerequisites
+| Repository | What it does |
+| --- | --- |
+| [cinewave-demo-core-api](https://github.com/dileepadev/cinewave-demo-core-api) | Accounts, catalog, bookings, payments, admin |
+| [cinewave-demo-agent-api](https://github.com/dileepadev/cinewave-demo-agent-api) | CineAgent, the assistant that finds movies and holds seats |
+| **cinewave-demo-portal** (this one) | The web app for customers and staff |
+| [cinewave-demo-agent-cli](https://github.com/dileepadev/cinewave-demo-agent-cli) | CineAgent in the terminal |
 
-Ensure you have the following installed:
+## Features
 
-* [Node.js](https://nodejs.org/) `v18+`
-* `npm` (v9+) or `yarn`
+- **Booking.** A seat map that works with a keyboard, a 10-minute hold with a countdown, test payments, and tickets with a QR code.
+- **CineAgent.** A chat on every page. It shows a card and waits for **Confirm** before it holds or cancels anything.
+- **Staff area.** Sales, bookings, movies with posters, halls and showtimes. The demo staff account can look but not change.
+- **Private by design.** The browser only talks to this portal. Tokens stay in cookies that scripts can't read, and a strict content security policy guards every page.
+- **For everyone.** Light and dark, phone to desktop, and checked with axe on every page in CI.
 
-### 2. Install Dependencies
+## Quickstart
+
+To run all of CineWave with Docker, follow the [core API's quickstart](https://github.com/dileepadev/cinewave-demo-core-api#quickstart), and open <http://localhost:3000>.
+
+To work on the portal, you need Node.js 24 or newer. Start everything with Docker, then swap the portal for your own:
 
 ```bash
-cd cinewave-portal
-npm install         # or: yarn install
+docker compose --file ../cinewave-demo-core-api/compose.yaml stop portal
+cp .env.example .env.local
+npm ci
+npm run dev
 ```
 
-### 3. Configure Environment Variables
+## Configuration
 
-Copy the example environment file and update the values as needed:
+| Variable | What it is |
+| --- | --- |
+| `PORTAL_URL` | Where the portal is served. With `https://`, cookies are secure and HSTS is on |
+| `CORE_API_URL`, `AGENT_API_URL` | The two APIs, as this server reaches them |
+| `PROXY_SECRET` | The same value as in the core API, so its limits count visitors and not the portal |
 
-```bash
-cp .env.example .env   # On Windows: use copy .env.example .env
-```
+All of them stay on the server.
 
-> [!NOTE]
-> Ensure URLs for the `cinewave-core-api` and `cinewave-agent-api` are correctly set.
+## Development
 
-### 4. Start Backend Services
+| Command | What it does |
+| --- | --- |
+| `npm run lint`, `npm run types` | ESLint, Prettier and TypeScript |
+| `npm test` | Unit and component tests |
+| `npm run e2e` | Playwright, against a running CineWave. The first time, run `npx playwright install chromium` |
+| `npm run api:types` | Writes the API's types from `openapi.json` |
 
-Make sure the following services are running:
+When the core API changes, run `uv run cinewave-core openapi > ../cinewave-demo-portal/openapi.json` in its folder, then `npm run api:types`, and set its commit in [ci.yml](.github/workflows/ci.yml). CI fails if they don't match.
 
-* [`cinewave-core-api`](../cinewave-core-api/)
-* [`cinewave-agent-api`](../cinewave-agent-api/)
+## Documentation
 
-These provide the data and AI functionality required by the portal.
+- [Architecture](docs/architecture.md): how a request travels, the session, and the security headers
 
-### 5. Start the Development Server
+## Contributing
 
-```bash
-npm run dev         # or: yarn dev
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
-Visit [http://localhost:3000](http://localhost:3000) to access the portal.
+## License
 
-### 6. Production Build
-
-To build and run the portal in production mode:
-
-```bash
-npm run build
-npm run start       # or: yarn build && yarn start
-```
-
-> [!IMPORTANT]
-> Restart the dev server after updating environment variables.
-
-## ⚙️ Technologies Used
-
-* **Next.js** 15 – Full-stack React framework
-* **React** 19 – Modern UI library
-* **TypeScript** – Static typing for safer code
-* **Tailwind CSS** – Utility-first styling
-* **ESLint** – Code quality and linting
-
-## 📝 License
-
-This project is licensed under the [MIT License](https://github.com/dileepadev/cinewave-demo-portal/blob/main/LICENSE)
+[MIT](LICENSE)

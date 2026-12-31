@@ -11,7 +11,31 @@ Changes are organized into the following categories:
 
 ## [Unreleased]
 
-- Changes for the next release are available in development branches.
+A rewrite, with a new design and settings.
+
+### Added
+
+- Sign-in, sign-up and one-click demo accounts, an account page, and privacy and terms pages (#3).
+- A seat map, checkout with a countdown, test payments, and tickets with QR codes (#4).
+- CineAgent on every page, with cards to confirm or decline, and saved chats (#5).
+- A staff area for sales, bookings, movies, halls and showtimes, read-only for the demo account (#6).
+- Light and dark themes, a strict content security policy, and API types from the core API's description (#2).
+- 33 unit tests, 12 end-to-end tests with accessibility checks, CI, CodeQL, Dependabot and a Dockerfile (#2, #4).
+
+### Changed
+
+- Next.js 16, React 19, Tailwind CSS 4 and TypeScript 6 (#2).
+- The browser talks only to the portal. Tokens stay in cookies that scripts can't read (#2).
+- `/ai-agent` moved to `/chat`, and `/contact` and `/halls` to `/about`.
+
+### Fixed
+
+- Showtimes were shifted by the visitor's time zone (#4).
+- Booked seats still looked free after a booking, and an empty ticket list showed an error (#4).
+
+### Removed
+
+- The `NEXT_PUBLIC_*` settings, and the example user that everyone shared (#2).
 
 ## [0.1.0-beta.1] - 2026-12-31
 

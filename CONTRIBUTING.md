@@ -48,7 +48,12 @@ Thank you for your interest in contributing to [cinewave-demo-portal](https://gi
 - Follow the project's code style.
 - Update documentation if necessary.
 - Add tests if applicable.
-- Ensure all tests pass before submitting your changes.
+- Ensure all checks pass before submitting your changes. CI runs the same ones:
+
+  ```bash
+  npm run lint && npm run types && npm test && npm run build
+  ```
+
 - Keep your pull request focused and avoid unrelated changes.
 - Refer to the following templates and guidelines before submitting your changes:
   - [cinewave-demo-portal/](./) - Root directory of the repository
