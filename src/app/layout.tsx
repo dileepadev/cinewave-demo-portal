@@ -1,37 +1,46 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { cookies } from "next/headers";
+import type { ReactNode } from "react";
+import { ChatWidget } from "@/components/ChatWidget";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { getUser } from "@/lib/api";
+import { THEME, portalUrl } from "@/lib/config";
 import "./globals.css";
-import Navbar from "../components/Navbar";
-import FloatingChatButton from "../components/FloatingChatButton";
-import Footer from "../components/Footer";
-import { ToastNotification } from "@/components/ToastNotification";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "CineWave - Movie Booking With AI",
-  description:
-    "A platform for booking movie tickets online with AI assistance.",
+  metadataBase: new URL(portalUrl),
+  title: { default: "CineWave", template: "%s · CineWave" },
+  description: "Pick a movie, choose your seats and pay, or ask CineAgent to do it with you.",
+  openGraph: { siteName: "CineWave", type: "website" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const theme = (await cookies()).get(THEME)?.value;
+  // The pages explain an outage. The frame around them stays.
+  const user = await getUser().catch(() => null);
   return (
-    <html lang="en">
-      <body className={`${inter.variable} antialiased`}>
-        <Navbar />
-        <main className="main-container">
-          <ToastNotification />
+    <html
+      lang="en"
+      className={inter.variable}
+      data-theme={theme === "dark" || theme === "light" ? theme : undefined}
+    >
+      <body className="flex min-h-dvh flex-col">
+        <a
+          href="#main"
+          className="fixed top-2 left-2 z-50 btn btn-primary not-focus:sr-only focus:not-sr-only"
+        >
+          Skip to content
+        </a>
+        <Header user={user} />
+        <main id="main" className="flex-1">
           {children}
         </main>
-        <FloatingChatButton />
         <Footer />
+        <ChatWidget name={user?.name} />
       </body>
     </html>
   );
