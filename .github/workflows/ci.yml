@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint, types, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run types
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
+      - name: The API types match the API's description
+        run: npm run api:types && git diff --exit-code src/lib/schema.d.ts
+
+  e2e:
+    name: End to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The versions of the two APIs that this portal is built for. Update them together with openapi.json.
+    env:
+      CORE_API: 3814755f96ee1c7927f06039a20055f9cea5494a
+      AGENT_API: bb3078adbec058d52b10dde7d4a47cdddddfc737
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { path: cinewave-demo-portal }
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: dileepadev/cinewave-demo-core-api
+          ref: ${{ env.CORE_API }}
+          path: cinewave-demo-core-api
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: dileepadev/cinewave-demo-agent-api
+          ref: ${{ env.AGENT_API }}
+          path: cinewave-demo-agent-api
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: cinewave-demo-portal/package-lock.json
+      - name: Start all of CineWave
+        working-directory: cinewave-demo-core-api
+        run: docker compose up --build --detach --wait portal && docker compose run --rm seed
+      - name: openapi.json matches the core API
+        working-directory: cinewave-demo-core-api
+        run: docker compose exec -T core-api cinewave-core openapi | diff - ../cinewave-demo-portal/openapi.json
+      - name: Test it in a browser
+        working-directory: cinewave-demo-portal
+        run: npm ci && npx playwright install --with-deps chromium && npm run e2e
+      - name: Show the services' logs
+        if: failure()
+        working-directory: cinewave-demo-core-api
+        run: docker compose logs --tail 80
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: cinewave-demo-portal/playwright-report
