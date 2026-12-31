@@ -80,7 +80,7 @@ export default function TicketsPage() {
 
   const totalTicketPrice = bookings.reduce(
     (sum, booking) =>
-      sum + currentTicketPrice * Object.keys(booking.seats).length,
+      sum + currentTicketPrice * booking.seats.length,
     0
   );
 
@@ -137,7 +137,7 @@ export default function TicketsPage() {
                     {showtime ? toSriLankaTime(showtime.start_time) : "-"}
                   </div>
                   <div className="text-gray-600 text-sm mb-1">
-                    Seats: {Object.values(booking.seats).join(", ")}
+                    Seats: {booking.seats.join(", ")}
                   </div>
                   <div className="text-gray-600 text-sm mb-1">
                     Status:{" "}
@@ -172,7 +172,7 @@ export default function TicketsPage() {
               </div>
               {/* Price */}
               <div className="font-semibold text-base text-right min-w-[80px] md:ml-4 mt-4 md:mt-0">
-                {currentTicketPrice * Object.keys(booking.seats).length} LKR
+                {currentTicketPrice * booking.seats.length} LKR
               </div>
             </div>
           );
