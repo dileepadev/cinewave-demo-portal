@@ -2,6 +2,12 @@
 
 The [cinewave-demo-portal](https://github.com/dileepadev/cinewave-demo-portal) project team takes security issues very seriously. We appreciate your efforts to responsibly disclose any security vulnerabilities you find.
 
+## Supported Versions
+
+Only the newest release gets security fixes. `v0.1.0-beta.1` has no sign-in and should never be hosted.
+
+How the portal protects a visitor's session is in the [architecture](docs/architecture.md).
+
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability, please send an email to **<contact@dileepa.dev>**. Please do not create a public issue for the vulnerability.
