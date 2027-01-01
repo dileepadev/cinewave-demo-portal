@@ -37,8 +37,8 @@ jobs:
     timeout-minutes: 20
     # The versions of the two APIs that this portal is built for. Update them together with openapi.json.
     env:
-      CORE_API: 3814755f96ee1c7927f06039a20055f9cea5494a
-      AGENT_API: bb3078adbec058d52b10dde7d4a47cdddddfc737
+      CORE_API: v0.1.0
+      AGENT_API: v0.1.0
     steps:
       - uses: actions/checkout@v7.0.1
         with: { path: cinewave-demo-portal }
