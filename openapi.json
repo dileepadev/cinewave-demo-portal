@@ -1320,7 +1320,7 @@
       "url": "https://github.com/dileepadev/cinewave-demo-core-api/blob/main/LICENSE"
     },
     "title": "CineWave Core API",
-    "version": "0.1.0.dev0"
+    "version": "0.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
